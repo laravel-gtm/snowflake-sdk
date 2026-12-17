@@ -24,11 +24,7 @@ class SnowflakeServiceProvider extends ServiceProvider
             /** @var array<string, mixed> $config */
             $config = (array) $configRepository->get('snowflake-sdk', []);
 
-            $account = (string) ($config['account'] ?? '');
-            $token = (string) ($config['bearer_token'] ?? '');
-            $timeout = (int) ($config['timeout'] ?? 0);
-
-            return new SnowflakeConnector($account, $token, $timeout);
+            return SnowflakeConnector::fromConfig($config);
         });
 
         $this->app->singleton(SnowflakeSdk::class, function (): SnowflakeSdk {

@@ -15,7 +15,7 @@ A Laravel database driver for Snowflake using the REST SQL API and [Saloon](http
 - ULID primary keys optimized for Snowflake clustering
 - Native support for VARIANT, OBJECT, and ARRAY types
 - Large result set streaming via partitions
-- Bearer token authentication
+- Key-pair (JWT) or bearer token authentication
 
 ## Requirements
 
@@ -45,12 +45,28 @@ This creates `config/snowflake-sdk.php` with all available options.
 
 ```env
 SNOWFLAKE_ACCOUNT=your-account-identifier
-SNOWFLAKE_BEARER_TOKEN=your-bearer-token
+SNOWFLAKE_USER=YOUR_SERVICE_USER
+SNOWFLAKE_PRIVATE_KEY=your-private-key
 SNOWFLAKE_WAREHOUSE=COMPUTE_WH
 SNOWFLAKE_DATABASE=MY_DATABASE
 SNOWFLAKE_SCHEMA=PUBLIC
 SNOWFLAKE_ROLE=SYSADMIN
 ```
+
+### Authentication
+
+When both `SNOWFLAKE_USER` and `SNOWFLAKE_PRIVATE_KEY` are set, the SDK uses [key-pair authentication](https://docs.snowflake.com/en/user-guide/key-pair-auth). It signs a JWT with the private key, reuses it for up to an hour, and signs a new one five minutes before it expires.
+
+`SNOWFLAKE_PRIVATE_KEY` accepts a PKCS#8 PEM key, the same PEM with `\n` in place of line breaks, or the key's base64 body on one line. For an encrypted key, also set `SNOWFLAKE_PRIVATE_KEY_PASSPHRASE`.
+
+```bash
+openssl genrsa 2048 | openssl pkcs8 -topk8 -inform PEM -out rsa_key.p8 -nocrypt
+openssl rsa -in rsa_key.p8 -pubout -out rsa_key.pub
+```
+
+Register the public key on the user with `ALTER USER YOUR_SERVICE_USER SET RSA_PUBLIC_KEY='MIIBIj...'`. Use `RSA_PUBLIC_KEY_2` to rotate without downtime.
+
+Without a user and private key, the SDK sends `SNOWFLAKE_BEARER_TOKEN`, such as a programmatic access token, as a bearer token.
 
 ### 3. Database Configuration
 
@@ -61,7 +77,8 @@ Add the Snowflake connection to `config/database.php`:
     'snowflake' => [
         'driver' => 'snowflake',
         'account' => env('SNOWFLAKE_ACCOUNT'),
-        'bearer_token' => env('SNOWFLAKE_BEARER_TOKEN'),
+        'user' => env('SNOWFLAKE_USER'),
+        'private_key' => env('SNOWFLAKE_PRIVATE_KEY'),
         'warehouse' => env('SNOWFLAKE_WAREHOUSE'),
         'database' => env('SNOWFLAKE_DATABASE'),
         'schema' => env('SNOWFLAKE_SCHEMA', 'PUBLIC'),
@@ -85,7 +102,8 @@ $sdk = app(SnowflakeSdk::class);
 // Or create standalone
 $sdk = SnowflakeSdk::make([
     'account' => 'your-account',
-    'bearer_token' => 'your-bearer-token',
+    'user' => 'YOUR_SERVICE_USER',
+    'private_key' => file_get_contents('rsa_key.p8'),
 ]);
 
 $result = $sdk->execute('SELECT * FROM my_table LIMIT 10');

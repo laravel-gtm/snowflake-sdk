@@ -12,6 +12,7 @@ use LaravelGtm\SnowflakeSdk\Responses\SnowflakeResult;
 use LaravelGtm\SnowflakeSdk\SnowflakeConnector;
 use LaravelGtm\SnowflakeSdk\SnowflakeSdk;
 use LaravelGtm\SnowflakeSdk\Support\TypeConverter;
+use Saloon\Http\Auth\TokenAuthenticator;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
 
@@ -19,7 +20,7 @@ describe('SnowflakeSdk', function () {
     beforeEach(function () {
         $this->connector = new SnowflakeConnector(
             account: 'test-account',
-            token: 'test-bearer-token',
+            authenticator: new TokenAuthenticator('test-bearer-token'),
         );
 
         $this->sdk = new SnowflakeSdk(
@@ -68,7 +69,7 @@ describe('SnowflakeSdk', function () {
     it('returns a finished 200 result without polling even when it includes statementStatusUrl', function () {
         $connector = new SnowflakeConnector(
             account: 'test-account',
-            token: 'test-bearer-token',
+            authenticator: new TokenAuthenticator('test-bearer-token'),
         );
         $sdk = new class(connector: $connector, typeConverter: new TypeConverter) extends SnowflakeSdk
         {
@@ -133,7 +134,7 @@ describe('SnowflakeSdk', function () {
     it('uses a per-call timeout override for the statement request and polling deadline', function () {
         $connector = new SnowflakeConnector(
             account: 'test-account',
-            token: 'test-bearer-token',
+            authenticator: new TokenAuthenticator('test-bearer-token'),
         );
         $sdk = new class(connector: $connector, typeConverter: new TypeConverter, config: ['timeout' => 30, 'async_polling_interval' => 6000]) extends SnowflakeSdk
         {
@@ -180,7 +181,7 @@ describe('SnowflakeSdk', function () {
     it('cancels an asynchronous statement when its configured deadline is reached', function () {
         $connector = new SnowflakeConnector(
             account: 'test-account',
-            token: 'test-bearer-token',
+            authenticator: new TokenAuthenticator('test-bearer-token'),
         );
         $sdk = new class(connector: $connector, typeConverter: new TypeConverter, config: ['database' => 'TEST_DB', 'schema' => 'PUBLIC', 'warehouse' => 'TEST_WH', 'timeout' => 1, 'async_polling_interval' => 600]) extends SnowflakeSdk
         {
@@ -233,7 +234,7 @@ describe('SnowflakeSdk', function () {
     it('does not apply a polling deadline when timeout is zero', function () {
         $connector = new SnowflakeConnector(
             account: 'test-account',
-            token: 'test-bearer-token',
+            authenticator: new TokenAuthenticator('test-bearer-token'),
         );
         $sdk = new class(connector: $connector, typeConverter: new TypeConverter, config: ['timeout' => 0, 'async_polling_interval' => 1]) extends SnowflakeSdk
         {
@@ -319,8 +320,8 @@ describe('SnowflakeSdk', function () {
             ->toThrow(SnowflakeException::class, 'account is required');
     });
 
-    it('throws when bearer token is missing from make()', function () {
-        expect(fn () => SnowflakeSdk::make(['account' => 'test']))
-            ->toThrow(SnowflakeException::class, 'bearer token is required');
+    it('throws when credentials are missing from make()', function () {
+        expect(fn () => SnowflakeSdk::make(['account' => 'test', 'user' => 'DREW_USER']))
+            ->toThrow(SnowflakeException::class, 'credentials are required');
     });
 });

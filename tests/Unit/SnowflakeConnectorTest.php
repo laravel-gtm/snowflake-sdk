@@ -9,7 +9,7 @@ describe('SnowflakeConnector', function () {
     beforeEach(function () {
         $this->connector = new SnowflakeConnector(
             account: 'xy12345.us-east-1',
-            token: 'test-bearer-token',
+            authenticator: new TokenAuthenticator('test-bearer-token'),
         );
     });
 
@@ -28,8 +28,7 @@ describe('SnowflakeConnector', function () {
     });
 
     it('uses token authenticator', function () {
-        $auth = (new ReflectionMethod($this->connector, 'defaultAuth'))
-            ->invoke($this->connector);
+        $auth = $this->connector->getAuthenticator();
 
         expect($auth)->toBeInstanceOf(TokenAuthenticator::class);
     });
@@ -37,7 +36,7 @@ describe('SnowflakeConnector', function () {
     it('accepts a custom timeout', function () {
         $connector = new SnowflakeConnector(
             account: 'test',
-            token: 'test-bearer-token',
+            authenticator: new TokenAuthenticator('test-bearer-token'),
             timeout: 30,
         );
 
