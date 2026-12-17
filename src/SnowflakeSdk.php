@@ -39,13 +39,17 @@ class SnowflakeSdk
      */
     public static function make(array $config): self
     {
-        $account = $config['account'] ?? throw new SnowflakeException('Snowflake account is required');
-        $token = $config['bearer_token'] ?? throw new SnowflakeException('Snowflake bearer token is required');
-        $timeout = (int) ($config['timeout'] ?? 0);
+        if (($config['account'] ?? '') === '') {
+            throw new SnowflakeException('Snowflake account is required');
+        }
 
-        $connector = new SnowflakeConnector((string) $account, (string) $token, $timeout);
+        $hasKeyPair = ($config['user'] ?? '') !== '' && ($config['private_key'] ?? '') !== '';
 
-        return new self($connector, new TypeConverter, $config);
+        if (! $hasKeyPair && ($config['bearer_token'] ?? '') === '') {
+            throw new SnowflakeException('Snowflake credentials are required: set user and private_key, or bearer_token');
+        }
+
+        return new self(SnowflakeConnector::fromConfig($config), new TypeConverter, $config);
     }
 
     /**

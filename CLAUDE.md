@@ -32,11 +32,11 @@ SnowflakeSdk → SnowflakeConnector → Request classes → Responses
                               SnowflakeConnection (Laravel DB driver)
 ```
 
-- **`SnowflakeConnector`** — Saloon connector; base URL (`https://{account}.snowflakecomputing.com`), JWT auth via `JwtAuthenticator`, JSON headers, timeouts.
+- **`SnowflakeConnector`** — Saloon connector; base URL (`https://{account}.snowflakecomputing.com`), auth chosen by `fromConfig()` (key-pair JWT or bearer token), JSON headers, timeouts.
 - **`SnowflakeSdk`** — Public entrypoint; `make()` for standalone use; `execute()` sends SQL statements and returns `SnowflakeResult`.
 - **`src/Requests/`** — One class per Snowflake REST API endpoint (`ExecuteStatementRequest`, `GetStatementStatusRequest`, `GetStatementPartitionRequest`).
 - **`src/Responses/`** — `SnowflakeResult` (query result wrapper) and `ResultSet` (lazy partition-loading iterator).
-- **`src/Auth/`** — `JwtAuthenticator` (Saloon authenticator) wrapping `JwtTokenProvider` (RSA key-pair JWT generation).
+- **`src/Auth/`** — `KeyPairAuthenticator` (Saloon authenticator that signs and caches RS256 key-pair JWTs).
 - **`src/Connection/`** — Laravel database driver: `SnowflakeConnection` (extends `Illuminate\Database\Connection`), `SnowflakeDbConnector`.
 - **`src/Query/`** — Snowflake SQL grammar and processor.
 - **`src/Schema/`** — Snowflake DDL grammar, blueprint (VARIANT, TIMESTAMP_NTZ, clustering keys, etc.), schema builder.
